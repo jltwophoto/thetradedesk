@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Desk — Trading Journal</title>
+<style>
+  :root{
+    --bg:#0a0e14;
+    --panel:#0f1622;
+    --panel-2:#131c2b;
+    --line:#1e2a3d;
+    --line-bright:#2a3b54;
+    --ink:#dfe7f2;
+    --ink-dim:#8194ad;
+    --ink-faint:#54667e;
+    --green:#2fd178;
+    --green-dim:#1d7a48;
+    --red:#ff5d5d;
+    --red-dim:#8f2e2e;
+    --amber:#f2b54a;
+    --cyan:#4ad6e6;
+    --accent:#5b8cff;
+    --mono:'JetBrains Mono','SF Mono','Menlo','Consolas',monospace;
+    --sans:'Inter','Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}
+  body{padding:0 0 80px}
+  ::selection{background:var(--accent);color:#fff}
+
+  /* ---- Header ---- */
+  header{
+    border-bottom:1px solid var(--line-bright);
+    background:linear-gradient(180deg,#0d131e,#0a0e14);
+    padding:18px 24px 0;
+    position:sticky;top:0;z-index:50;
+  }
+  .brand{display:flex;align-items:baseline;gap:14px}
+  .brand h1{
+    font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:2px;
+    color:var(--ink);
+  }
+  .brand h1 .dot{color:var(--green)}
+  .brand .sub{font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:1px;text-transform:uppercase}
+  .ticker{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.5px}
+  .ticker b{color:var(--cyan)}
+
+  nav{display:flex;gap:2px;margin-top:16px}
+  nav button{
+    font-family:var(--mono);font-size:12px;letter-spacing:1px;text-transform:uppercase;
+    background:transparent;color:var(--ink-dim);border:none;
+    padding:11px 20px;cursor:pointer;border-bottom:2px solid transparent;
+    transition:color .15s,border-color .15s;
+  }
+  nav button:hover{color:var(--ink)}
+  nav button.active{color:var(--ink);border-bottom-color:var(--green)}
+
+  main{max-width:1180px;margin:28px auto 0;padding:0 24px}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    margin-bottom:24px;overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 18px;border-bottom:1px solid var(--line);
+    background:var(--panel-2);
+  }
+  .panel-head h2{
+    font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:1.5px;
+    text-transform:uppercase;color:var(--ink);
+  }
+  .panel-head .tag{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ink-faint);
+    border:1px solid var(--line-bright);border-radius:3px;padding:2px 7px;text-transform:uppercase;
+  }
+  .panel-head .spacer{margin-left:auto}
+  .panel-body{padding:18px}
+
+  /* ---- Forms ---- */
+  .grid{display:grid;gap:14px}
+  .grid.c2{grid-template-columns:1fr 1fr}
+  .grid.c3{grid-template-columns:repeat(3,1fr)}
+  .grid.c4{grid-template-columns:repeat(4,1fr)}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  input,select,textarea{
+    font-family:var(--mono);font-size:13px;color:var(--ink);
+    background:var(--bg);border:1px solid var(--line-bright);border-radius:5px;
+    padding:9px 11px;width:100%;transition:border-color .15s,box-shadow .15s;
+  }
+  input:focus,select:focus,textarea:focus{
+    outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,140,255,.12);
+  }
+  textarea{resize:vertical;min-height:70px;line-height:1.55;font-family:var(--sans);font-size:13px}
+  select{cursor:pointer;appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238194ad'/></svg>");
+    background-repeat:no-repeat;background-position:right 11px center;padding-right:28px;
+  }
+
+  .btn{
+    font-family:var(--mono);font-size:12px;letter-spacing:1px;text-transform:uppercase;
+    background:var(--accent);color:#fff;border:none;border-radius:5px;
+    padding:10px 18px;cursor:pointer;transition:filter .15s,transform .05s;
+  }
+  .btn:hover{filter:brightness(1.12)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;border:1px solid var(--line-bright);color:var(--ink-dim)}
+  .btn.ghost:hover{color:var(--ink);border-color:var(--accent)}
+  .btn.green{background:var(--green-dim)}
+  .btn.danger{background:transparent;border:1px solid var(--red-dim);color:var(--red);padding:6px 12px;font-size:11px}
+  .btn.danger:hover{background:var(--red-dim);color:#fff}
+  .btn.sm{padding:7px 13px;font-size:11px}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+
+  /* ---- Tables ---- */
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+  th{
+    text-align:left;font-weight:600;letter-spacing:.5px;text-transform:uppercase;font-size:10px;
+    color:var(--ink-faint);padding:9px 12px;border-bottom:1px solid var(--line-bright);white-space:nowrap;
+  }
+  td{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;color:var(--ink)}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--panel-2)}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .pos{color:var(--green)}
+  .neg{color:var(--red)}
+  .pill{
+    display:inline-block;font-size:10px;letter-spacing:.5px;padding:2px 8px;border-radius:3px;text-transform:uppercase;
+  }
+  .pill.long{background:rgba(47,209,120,.12);color:var(--green);border:1px solid var(--green-dim)}
+  .pill.short{background:rgba(255,93,93,.12);color:var(--red);border:1px solid var(--red-dim)}
+  .pill.win{background:rgba(47,209,120,.12);color:var(--green);border:1px solid var(--green-dim)}
+  .pill.loss{background:rgba(255,93,93,.12);color:var(--red);border:1px solid var(--red-dim)}
+  .pill.be{background:rgba(242,181,74,.12);color:var(--amber);border:1px solid #6b5320}
+
+  .empty{padding:40px 18px;text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:12px;letter-spacing:.5px}
+
+  /* ---- Stat strip ---- */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:24px}
+  .stat{background:var(--panel);padding:16px 18px}
+  .stat .k{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px}
+  .stat .v{font-family:var(--mono);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ---- Sizer output ---- */
+  .sizer-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .readout{background:var(--bg);border:1px solid var(--line-bright);border-radius:8px;padding:20px}
+  .readout .row{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px dashed var(--line-bright)}
+  .readout .row:last-child{border-bottom:none}
+  .readout .label{font-family:var(--mono);font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-dim)}
+  .readout .big{font-family:var(--mono);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .readout .mid{font-family:var(--mono);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+  .rr-badge{font-family:var(--mono);font-weight:700;font-size:28px}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+    background:var(--panel-2);border:1px solid var(--green-dim);color:var(--ink);
+    font-family:var(--mono);font-size:12px;letter-spacing:.5px;
+    padding:12px 20px;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.5);
+    transition:transform .25s cubic-bezier(.2,.9,.3,1);z-index:100;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  .hint{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);letter-spacing:.3px;margin-top:4px}
+  .scenarios{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  .hidden{display:none}
+  @media(max-width:820px){
+    .grid.c4{grid-template-columns:1fr 1fr}
+    .grid.c3{grid-template-columns:1fr 1fr}
+    .stats{grid-template-columns:1fr 1fr}
+    .sizer-grid{grid-template-columns:1fr}
+    .scenarios{grid-template-columns:1fr}
+    .ticker{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>THE&nbsp;DESK<span class="dot">.</span></h1>
+    <span class="sub">trading journal &amp; prep console</span>
+    <span class="ticker">SESSION&nbsp;<b id="sessionDate"></b> · <span id="recCount">0</span> PREP · <span id="tradeCount">0</span> TRADES</span>
+  </div>
+  <nav>
+    <button data-view="prep" class="active">Premarket Prep</button>
+    <button data-view="log">Trade Log</button>
+    <button data-view="sizer">Position Sizer</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ PREMARKET PREP ============ -->
+<section id="view-prep">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Premarket Prep</h2>
+      <span class="tag">prior session levels</span>
+      <span class="spacer"></span>
+      <span class="hint" id="prepEditNote"></span>
+    </div>
+    <div class="panel-body">
+      <div class="grid c4" style="margin-bottom:16px">
+        <div class="field">
+          <label>Date (today)</label>
+          <input type="date" id="p_date">
+        </div>
+        <div class="field">
+          <label>Open Type</label>
+          <select id="p_opentype">
+            <option value="">—</option>
+            <option value="OAIR">OAIR · Open-Auction In Range</option>
+            <option value="OOR">OOR · Open-Auction Out of Range</option>
+            <option value="OTD">OTD · Open-Test-Drive</option>
+            <option value="OD">OD · Open-Drive</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Prior Closing Bias</label>
+          <select id="p_bias">
+            <option value="">—</option>
+            <option>Bullish</option>
+            <option>Bearish</option>
+            <option>Neutral</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Current Trend</label>
+          <select id="p_trend">
+            <option value="">—</option>
+            <option>Up</option>
+            <option>Down</option>
+            <option>Range / Balance</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid c4" style="margin-bottom:6px">
+        <div class="field"><label>POC (prev)</label><input type="number" step="0.25" id="p_poc" placeholder="0.00"></div>
+        <div class="field"><label>VAH (prev)</label><input type="number" step="0.25" id="p_vah" placeholder="0.00"></div>
+        <div class="field"><label>VAL (prev)</label><input type="number" step="0.25" id="p_val" placeholder="0.00"></div>
+        <div class="field"><label>Day High (prev)</label><input type="number" step="0.25" id="p_dhigh" placeholder="0.00"></div>
+        <div class="field"><label>Day Low (prev)</label><input type="number" step="0.25" id="p_dlow" placeholder="0.00"></div>
+        <div class="field"><label>Overnight High</label><input type="number" step="0.25" id="p_onhigh" placeholder="0.00"></div>
+        <div class="field"><label>Overnight Low</label><input type="number" step="0.25" id="p_onlow" placeholder="0.00"></div>
+      </div>
+
+      <div class="scenarios" style="margin-top:16px">
+        <div class="field">
+          <label>Scenario 1</label>
+          <textarea id="p_s1" placeholder="If price accepts above VAH → continuation to overnight high, look for pullback longs at POC..."></textarea>
+        </div>
+        <div class="field">
+          <label>Scenario 2</label>
+          <textarea id="p_s2" placeholder="If price rejects VAH and sweeps overnight low → fade back into value, short toward VAL..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top:18px">
+        <button class="btn green" id="savePrep">Save Prep</button>
+        <button class="btn ghost" id="clearPrep">Clear Form</button>
+        <span class="spacer" style="margin-left:auto"></span>
+        <button class="btn ghost sm" id="exportPrep">Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Prep History</h2><span class="tag" id="prepHistTag">0 saved</span></div>
+    <div class="tbl-wrap">
+      <table id="prepTable">
+        <thead><tr>
+          <th>Date</th><th>Open</th><th>Bias</th><th>Trend</th>
+          <th class="num">POC</th><th class="num">VAH</th><th class="num">VAL</th>
+          <th class="num">D.Hi</th><th class="num">D.Lo</th><th class="num">ON.Hi</th><th class="num">ON.Lo</th>
+          <th>Scenarios</th><th></th>
+        </tr></thead>
+        <tbody id="prepBody"></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="prepEmpty">No prep saved yet. Fill the form above and hit Save Prep.</div>
+  </div>
+</section>
+
+<!-- ============ TRADE LOG ============ -->
+<section id="view-log" class="hidden">
+  <div class="stats" id="logStats">
+    <div class="stat"><div class="k">Trades</div><div class="v" id="s_total">0</div></div>
+    <div class="stat"><div class="k">Win Rate</div><div class="v" id="s_wr">—</div></div>
+    <div class="stat"><div class="k">Wins / Losses</div><div class="v" id="s_wl">0 / 0</div></div>
+    <div class="stat"><div class="k">Avg R</div><div class="v" id="s_avgr">—</div></div>
+    <div class="stat"><div class="k">Total R</div><div class="v" id="s_totr">—</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>New Trade</h2><span class="tag">win/loss auto-graded</span></div>
+    <div class="panel-body">
+      <div class="grid c4">
+        <div class="field"><label>Date</label><input type="date" id="t_date"></div>
+        <div class="field"><label>Symbol</label>
+          <select id="t_sym"><option>MNQ</option><option>NQ</option><option>MES</option><option>ES</option><option value="">Other</option></select>
+        </div>
+        <div class="field"><label>Direction</label>
+          <select id="t_dir"><option value="Long">Long</option><option value="Short">Short</option></select>
+        </div>
+        <div class="field"><label>Contracts</label><input type="number" step="1" min="1" id="t_qty" placeholder="1"></div>
+        <div class="field"><label>Entry Price</label><input type="number" step="0.25" id="t_entry" placeholder="0.00"></div>
+        <div class="field"><label>Stop (Exit) Price</label><input type="number" step="0.25" id="t_stop" placeholder="0.00"></div>
+        <div class="field"><label>Target Price</label><input type="number" step="0.25" id="t_target" placeholder="0.00"></div>
+        <div class="field"><label>Actual Exit</label><input type="number" step="0.25" id="t_exit" placeholder="0.00"></div>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Notes (optional)</label><textarea id="t_notes" placeholder="Setup, grade, what worked / what didn't..."></textarea></div>
+      <div class="actions" style="margin-top:16px">
+        <button class="btn green" id="addTrade">Log Trade</button>
+        <button class="btn ghost" id="clearTrade">Clear</button>
+        <span class="hint" id="tradePreview"></span>
+        <span class="spacer" style="margin-left:auto"></span>
+        <button class="btn ghost sm" id="exportTrades">Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Trade Log</h2><span class="tag" id="logTag">0 entries</span></div>
+    <div class="tbl-wrap">
+      <table id="tradeTable">
+        <thead><tr>
+          <th>Date</th><th>Sym</th><th>Dir</th><th class="num">Qty</th>
+          <th class="num">Entry</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Exit</th>
+          <th class="num">Pts</th><th class="num">P/L $</th><th class="num">R</th><th>Result</th><th></th>
+        </tr></thead>
+        <tbody id="tradeBody"></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="tradeEmpty">No trades logged yet.</div>
+  </div>
+</section>
+
+<!-- ============ POSITION SIZER ============ -->
+<section id="view-sizer" class="hidden">
+  <div class="panel">
+    <div class="panel-head"><h2>Position Sizer</h2><span class="tag">risk &amp; reward in $</span></div>
+    <div class="panel-body">
+      <div class="sizer-grid">
+        <div>
+          <div class="grid c2">
+            <div class="field"><label>Contract</label>
+              <select id="z_sym">
+                <option value="MNQ">MNQ · Micro Nasdaq ($2/pt)</option>
+                <option value="NQ">NQ · E-mini Nasdaq ($20/pt)</option>
+                <option value="MES">MES · Micro S&amp;P ($5/pt)</option>
+                <option value="ES">ES · E-mini S&amp;P ($50/pt)</option>
+              </select>
+            </div>
+            <div class="field"><label>Direction</label>
+              <select id="z_dir"><option value="Long">Long</option><option value="Short">Short</option></select>
+            </div>
+            <div class="field"><label>Entry Price</label><input type="number" step="0.25" id="z_entry" placeholder="0.00"></div>
+            <div class="field"><label>Contracts</label><input type="number" step="1" min="1" id="z_qty" value="1"></div>
+            <div class="field"><label>Stop Location</label><input type="number" step="0.25" id="z_stop" placeholder="0.00"></div>
+            <div class="field"><label>Target Exit</label><input type="number" step="0.25" id="z_target" placeholder="0.00"></div>
+          </div>
+          <div class="hint" id="z_ptval"></div>
+        </div>
+
+        <div class="readout" id="z_readout">
+          <div class="row">
+            <span class="label">Risk / contract</span>
+            <span class="mid" id="z_riskPer">—</span>
+          </div>
+          <div class="row">
+            <span class="label">Total Risk (<span id="z_qtyEcho">1</span>×)</span>
+            <span class="big neg" id="z_riskTot">—</span>
+          </div>
+          <div class="row">
+            <span class="label">Profit / contract</span>
+            <span class="mid" id="z_profPer">—</span>
+          </div>
+          <div class="row">
+            <span class="label">Total Profit (<span id="z_qtyEcho2">1</span>×)</span>
+            <span class="big pos" id="z_profTot">—</span>
+          </div>
+          <div class="row">
+            <span class="label">Reward : Risk</span>
+            <span class="rr-badge" id="z_rr">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Contract Ladder</h2><span class="tag">1 → 8 sizing scan</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th class="num">Contracts</th><th class="num">Risk $</th><th class="num">Profit $</th><th class="num">R:R</th></tr></thead>
+        <tbody id="ladderBody"><tr><td colspan="4" class="empty">Enter entry, stop, and target to build the ladder.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+//================ STORAGE ================
+const DB={
+  prep:'desk_prep_v1',
+  trades:'desk_trades_v1'
+};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let prep=load(DB.prep);
+let trades=load(DB.trades);
+
+const POINT_VALUE={MNQ:2,NQ:20,MES:5,ES:50};
+const $=id=>document.getElementById(id);
+const fmt$=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtNum=n=>(n===''||n==null||isNaN(n))?'—':Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+const todayISO=()=>new Date().toISOString().slice(0,10);
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+
+//================ NAV ================
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  ['prep','log','sizer'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==b.dataset.view));
+});
+
+//================ PREMARKET PREP ================
+function readPrep(){
+  return {
+    id:Date.now(),
+    date:$('p_date').value,
+    opentype:$('p_opentype').value,
+    bias:$('p_bias').value,
+    trend:$('p_trend').value,
+    poc:$('p_poc').value, vah:$('p_vah').value, val:$('p_val').value,
+    dhigh:$('p_dhigh').value, dlow:$('p_dlow').value,
+    onhigh:$('p_onhigh').value, onlow:$('p_onlow').value,
+    s1:$('p_s1').value, s2:$('p_s2').value
+  };
+}
+function clearPrepForm(){
+  ['p_date','p_opentype','p_bias','p_trend','p_poc','p_vah','p_val','p_dhigh','p_dlow','p_onhigh','p_onlow','p_s1','p_s2'].forEach(id=>$(id).value='');
+  $('p_date').value=todayISO();
+  $('prepEditNote').textContent='';
+}
+$('savePrep').onclick=()=>{
+  const r=readPrep();
+  if(!r.date){toast('Set a date first.');return;}
+  // upsert by date
+  const i=prep.findIndex(p=>p.date===r.date);
+  if(i>=0){r.id=prep[i].id;prep[i]=r;toast('Prep updated for '+r.date);}
+  else{prep.push(r);toast('Prep saved for '+r.date);}
+  save(DB.prep,prep);renderPrep();
+};
+$('clearPrep').onclick=clearPrepForm;
+
+function renderPrep(){
+  const body=$('prepBody');
+  body.innerHTML='';
+  const sorted=[...prep].sort((a,b)=>b.date.localeCompare(a.date));
+  $('prepEmpty').classList.toggle('hidden',sorted.length>0);
+  $('prepHistTag').textContent=sorted.length+' saved';
+  $('recCount').textContent=prep.length;
+  sorted.forEach(p=>{
+    const sc=[p.s1,p.s2].filter(Boolean).map((s,i)=>'S'+(i+1)).join(' · ')||'—';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${esc(p.date)}</td><td>${esc(p.opentype)||'—'}</td><td>${esc(p.bias)||'—'}</td><td>${esc(p.trend)||'—'}</td>
+      <td class="num">${fmtNum(p.poc)}</td><td class="num">${fmtNum(p.vah)}</td><td class="num">${fmtNum(p.val)}</td>
+      <td class="num">${fmtNum(p.dhigh)}</td><td class="num">${fmtNum(p.dlow)}</td><td class="num">${fmtNum(p.onhigh)}</td><td class="num">${fmtNum(p.onlow)}</td>
+      <td title="${esc(p.s1)} | ${esc(p.s2)}">${sc}</td>
+      <td><button class="btn danger" data-del="${p.id}">Del</button></td>`;
+    tr.querySelector('td:nth-child(12)').style.cursor='pointer';
+    tr.querySelector('td:nth-child(12)').onclick=()=>loadPrepToForm(p);
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    prep=prep.filter(x=>x.id!=b.dataset.del);save(DB.prep,prep);renderPrep();toast('Prep deleted.');
+  });
+}
+function loadPrepToForm(p){
+  $('p_date').value=p.date;$('p_opentype').value=p.opentype;$('p_bias').value=p.bias;$('p_trend').value=p.trend;
+  $('p_poc').value=p.poc;$('p_vah').value=p.vah;$('p_val').value=p.val;$('p_dhigh').value=p.dhigh;$('p_dlow').value=p.dlow;
+  $('p_onhigh').value=p.onhigh;$('p_onlow').value=p.onlow;$('p_s1').value=p.s1;$('p_s2').value=p.s2;
+  $('prepEditNote').textContent='Editing '+p.date+' — saving overwrites it.';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+//================ TRADE LOG ================
+function computeTrade(t){
+  const dir=t.dir, entry=+t.entry, exit=+t.exit, qty=+t.qty||1;
+  const pv=POINT_VALUE[t.sym]??2;
+  let pts=null, pl=null, rmult=null, result='OPEN';
+  if(entry&&t.exit!==''&&!isNaN(exit)){
+    pts=dir==='Long'?(exit-entry):(entry-exit);
+    pl=pts*pv*qty;
+    result=pl>0?'WIN':(pl<0?'LOSS':'BE');
+  }
+  // R multiple from planned risk (entry->stop)
+  if(entry&&t.stop!==''&&!isNaN(+t.stop)&&pts!=null){
+    const riskPts=Math.abs(entry-(+t.stop));
+    if(riskPts>0) rmult=pts/riskPts;
+  }
+  return {pts,pl,rmult,result,pv};
+}
+function readTrade(){
+  return {
+    id:Date.now(),
+    date:$('t_date').value, sym:$('t_sym').value, dir:$('t_dir').value,
+    qty:$('t_qty').value||1, entry:$('t_entry').value, stop:$('t_stop').value,
+    target:$('t_target').value, exit:$('t_exit').value, notes:$('t_notes').value
+  };
+}
+function clearTradeForm(){
+  ['t_entry','t_stop','t_target','t_exit','t_notes','t_qty'].forEach(id=>$(id).value='');
+  $('t_date').value=todayISO();$('tradePreview').textContent='';
+}
+$('addTrade').onclick=()=>{
+  const t=readTrade();
+  if(!t.date||!t.entry){toast('Need at least date + entry price.');return;}
+  trades.push(t);save(DB.trades,trades);renderTrades();clearTradeForm();toast('Trade logged.');
+};
+$('clearTrade').onclick=clearTradeForm;
+
+function previewTrade(){
+  const t=readTrade();
+  if(t.entry&&t.exit!==''){
+    const c=computeTrade(t);
+    $('tradePreview').textContent=`${c.result} · ${c.pts>0?'+':''}${fmtNum(c.pts)} pts · ${fmt$(c.pl)}${c.rmult!=null?' · '+(c.rmult>0?'+':'')+c.rmult.toFixed(2)+'R':''}`;
+  } else $('tradePreview').textContent='';
+}
+['t_sym','t_dir','t_qty','t_entry','t_stop','t_target','t_exit'].forEach(id=>$(id).addEventListener('input',previewTrade));
+
+function renderTrades(){
+  const body=$('tradeBody');body.innerHTML='';
+  const sorted=[...trades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+  $('tradeEmpty').classList.toggle('hidden',sorted.length>0);
+  $('logTag').textContent=sorted.length+' entries';
+  $('tradeCount').textContent=trades.length;
+  let wins=0,losses=0,rs=[];
+  sorted.forEach(t=>{
+    const c=computeTrade(t);
+    if(c.result==='WIN')wins++;else if(c.result==='LOSS')losses++;
+    if(c.rmult!=null)rs.push(c.rmult);
+    const plCls=c.pl>0?'pos':(c.pl<0?'neg':'');
+    const pill=c.result==='WIN'?'<span class="pill win">Win</span>':c.result==='LOSS'?'<span class="pill loss">Loss</span>':c.result==='BE'?'<span class="pill be">B/E</span>':'<span class="pill be">Open</span>';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${esc(t.date)}</td><td>${esc(t.sym)}</td>
+      <td><span class="pill ${t.dir==='Long'?'long':'short'}">${esc(t.dir)}</span></td>
+      <td class="num">${esc(t.qty)}</td>
+      <td class="num">${fmtNum(t.entry)}</td><td class="num">${fmtNum(t.stop)}</td><td class="num">${fmtNum(t.target)}</td><td class="num">${fmtNum(t.exit)}</td>
+      <td class="num ${plCls}">${c.pts==null?'—':(c.pts>0?'+':'')+fmtNum(c.pts)}</td>
+      <td class="num ${plCls}">${c.pl==null?'—':fmt$(c.pl)}</td>
+      <td class="num ${plCls}">${c.rmult==null?'—':(c.rmult>0?'+':'')+c.rmult.toFixed(2)}</td>
+      <td>${pill}</td>
+      <td><button class="btn danger" data-del="${t.id}">Del</button></td>`;
+    if(t.notes){tr.title=t.notes;}
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    trades=trades.filter(x=>x.id!=b.dataset.del);save(DB.trades,trades);renderTrades();toast('Trade deleted.');
+  });
+  // stats
+  const closed=wins+losses;
+  $('s_total').textContent=trades.length;
+  $('s_wr').textContent=closed?Math.round(wins/closed*100)+'%':'—';
+  $('s_wl').textContent=wins+' / '+losses;
+  $('s_wr').className='v '+(closed&&wins/closed>=0.5?'pos':closed?'neg':'');
+  const avgR=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null;
+  const totR=rs.length?rs.reduce((a,b)=>a+b,0):null;
+  $('s_avgr').textContent=avgR==null?'—':(avgR>0?'+':'')+avgR.toFixed(2)+'R';
+  $('s_totr').textContent=totR==null?'—':(totR>0?'+':'')+totR.toFixed(2)+'R';
+  $('s_avgr').className='v '+(avgR>0?'pos':avgR<0?'neg':'');
+  $('s_totr').className='v '+(totR>0?'pos':totR<0?'neg':'');
+}
+
+//================ POSITION SIZER ================
+function renderSizer(){
+  const sym=$('z_sym').value, dir=$('z_dir').value;
+  const entry=+$('z_entry').value, stop=+$('z_stop').value, target=+$('z_target').value, qty=Math.max(1,+$('z_qty').value||1);
+  const pv=POINT_VALUE[sym];
+  $('z_ptval').textContent=`${sym} point value: $${pv.toFixed(2)}/pt · tick $${(pv*0.25).toFixed(2)}`;
+  $('z_qtyEcho').textContent=qty;$('z_qtyEcho2').textContent=qty;
+
+  const hasEntry=$('z_entry').value!=='', hasStop=$('z_stop').value!=='', hasTgt=$('z_target').value!=='';
+  let riskPts=null,profPts=null;
+  if(hasEntry&&hasStop) riskPts=Math.abs(entry-stop);
+  if(hasEntry&&hasTgt) profPts=Math.abs(target-entry);
+
+  const riskPer=riskPts!=null?riskPts*pv:null;
+  const profPer=profPts!=null?profPts*pv:null;
+  $('z_riskPer').textContent=riskPer==null?'—':fmt$(riskPer);
+  $('z_profPer').textContent=profPer==null?'—':fmt$(profPer);
+  $('z_riskTot').textContent=riskPer==null?'—':'-'+fmt$(riskPer*qty).replace('-','');
+  $('z_profTot').textContent=profPer==null?'—':'+'+fmt$(profPer*qty);
+  if(riskPts&&profPts){
+    const rr=profPts/riskPts;
+    $('z_rr').textContent=rr.toFixed(2)+' : 1';
+    $('z_rr').style.color=rr>=2?'var(--green)':rr>=1?'var(--amber)':'var(--red)';
+  } else $('z_rr').textContent='—';
+
+  // ladder 1..8
+  const lb=$('ladderBody');
+  if(riskPer!=null&&profPer!=null){
+    lb.innerHTML='';
+    for(let n=1;n<=8;n++){
+      const rr=(profPts/riskPts).toFixed(2);
+      lb.innerHTML+=`<tr${n===qty?' style="background:var(--panel-2)"':''}>
+        <td class="num">${n}</td>
+        <td class="num neg">${fmt$(riskPer*n)}</td>
+        <td class="num pos">${fmt$(profPer*n)}</td>
+        <td class="num">${rr} : 1</td></tr>`;
+    }
+  } else {
+    lb.innerHTML='<tr><td colspan="4" class="empty">Enter entry, stop, and target to build the ladder.</td></tr>';
+  }
+}
+['z_sym','z_dir','z_entry','z_stop','z_target','z_qty'].forEach(id=>$(id).addEventListener('input',renderSizer));
+
+//================ CSV EXPORT ================
+function downloadCSV(name,rows){
+  const csv=rows.map(r=>r.map(c=>{
+    const s=(c==null?'':String(c));
+    return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+$('exportPrep').onclick=()=>{
+  if(!prep.length){toast('No prep to export.');return;}
+  const head=['Date','OpenType','PriorBias','Trend','POC','VAH','VAL','PrevDayHigh','PrevDayLow','OvernightHigh','OvernightLow','Scenario1','Scenario2'];
+  const rows=[head,...[...prep].sort((a,b)=>a.date.localeCompare(b.date)).map(p=>
+    [p.date,p.opentype,p.bias,p.trend,p.poc,p.vah,p.val,p.dhigh,p.dlow,p.onhigh,p.onlow,p.s1,p.s2])];
+  downloadCSV('premarket_prep.csv',rows);toast('Prep CSV exported.');
+};
+$('exportTrades').onclick=()=>{
+  if(!trades.length){toast('No trades to export.');return;}
+  const head=['Date','Symbol','Direction','Contracts','Entry','Stop','Target','ActualExit','Points','PnL_USD','R_Multiple','Result','Notes'];
+  const rows=[head,...[...trades].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>{
+    const c=computeTrade(t);
+    return [t.date,t.sym,t.dir,t.qty,t.entry,t.stop,t.target,t.exit,
+      c.pts==null?'':c.pts,c.pl==null?'':c.pl.toFixed(2),c.rmult==null?'':c.rmult.toFixed(3),c.result,t.notes];
+  })];
+  downloadCSV('trade_log.csv',rows);toast('Trade CSV exported.');
+};
+
+//================ INIT ================
+$('p_date').value=todayISO();
+$('t_date').value=todayISO();
+$('sessionDate').textContent=todayISO();
+renderPrep();renderTrades();renderSizer();
+</script>
+</body>
+</html>
